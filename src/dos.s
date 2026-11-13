@@ -994,6 +994,16 @@ iec_atn:
     lda VIA1_PB
     and #ATNA_CLR
     sta VIA1_PB
+    ; si los comandos no eran para esta unidad (ni oyente ni emisora), soltar
+    ; DATA: un dispositivo no direccionado no puede sujetar la linea, o el host
+    ; creeria que hay un oyente (y no detectaria "dispositivo no presente").
+    lda iec_state
+    and #(ST_LISTEN | ST_TALK)
+    bne @dir
+    lda VIA1_PB
+    and #DATA_OUT_CLR
+    sta VIA1_PB
+@dir:
     rts
 
 ; ----------------------------------------------------------------------------
@@ -2031,11 +2041,17 @@ disk_build_dir:
     sta BAM_BUF,y
     iny
     bne @cb                     ; copiar 256 bytes a BAM_BUF
-    ; iniciar el listado con la linea de titulo
+    ; iniciar el listado: direccion de carga $0401 y linea de titulo. El host
+    ; toma los dos primeros bytes como direccion de carga; sin ellos se comeria
+    ; el enlace de la primera linea y el directorio quedaria vacio al LISTarlo.
     lda #<LIST_BUF
     sta list_ptr
     lda #>LIST_BUF
     sta list_ptr+1
+    lda #$01
+    jsr list_put
+    lda #$04
+    jsr list_put
     jsr dir_make_title_line
     ; recorrer la cadena de sectores de directorio
     lda #1

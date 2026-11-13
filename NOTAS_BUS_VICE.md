@@ -160,3 +160,33 @@ Verificado tras el fix (todo en VICE, ROM de produccion sin flags):
 Pendiente (mejora de robustez, no urgente): implementar la IRQ de ATN real (CA1
 de VIA1) como en el hardware, que abortaria la operacion en curso sin depender de
 ningun polling y seria el camino mas fiel al chip.
+
+----------------------------------------------------------------------------
+Direccion de carga del directorio y DATA de una unidad no direccionada (26 oct 2026)
+----------------------------------------------------------------------------
+
+Encontrados con la prueba de bus de Pascuals-BASIC (tests/vice/test_bus_vice.py)
+y comparando como caja negra con la 1541 original en VICE.
+
+1. LOAD"$",8 + LIST salia vacio. disk_build_dir empezaba el listado por la linea
+   de titulo, sin la direccion de carga ($0401) que la unidad manda delante. El
+   host toma los dos primeros bytes como direccion de carga, se comia el enlace
+   de la primera linea, esa linea quedaba con enlace 0 y el programa vacio.
+   Pasaba igual con el C64 original. test/libre_vice.py no lo veia porque solo
+   comprueba que los nombres esten en memoria. Ahora se emite $01 $04 antes del
+   titulo (la ruta "sin disco" ya lo hacia).
+
+2. Una unidad no direccionada sujetaba DATA al soltarse ATN. iec_atn asierta
+   DATA por software al entrar en ATN (correcto: todo dispositivo responde a
+   ATN), pero al salir solo devolvia ATNA al hardware y no soltaba DATA_OUT
+   aunque el LISTEN fuera para otra unidad. El host veia un oyente donde no lo
+   habia: OPEN1,9,15,"I" con la 9 ausente no daba DEVICE NOT PRESENT (el C64
+   libre acababa en ST=2; el original se quedaba esperando). Ahora, al soltarse
+   ATN, si la unidad no queda como oyente ni como emisora, suelta DATA. Con el
+   C64 libre: OPEN, LOAD y SAVE a la 9 ausente dan DEVICE NOT PRESENT, ST=-128,
+   igual que C64 original + 1541 original.
+
+Pendiente: C64 original + esta 1541 con la unidad 9 ausente. OPEN1,9,15,"I"
+deja ST=-128 pero no muestra el error, y LOAD"X",9 sigue esperando mas de dos
+minutos. Con la 1541 original el mismo C64 responde al instante, asi que queda
+otra diferencia de esta unidad en el bus cuando el comando es para otra.
