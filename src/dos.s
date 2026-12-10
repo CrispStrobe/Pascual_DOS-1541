@@ -31,6 +31,7 @@ VIA2_PB   = $1C00
 VIA2_PA   = $1C01
 VIA2_DDRB = $1C02
 VIA2_DDRA = $1C03
+VIA2_ACR  = $1C0B         ; Auxiliary Control Register de VIA2
 VIA2_PCR  = $1C0C         ; Peripheral Control Register de VIA2
 
 ; PCR: CB2 (bits 7-5) = modo de cabeza (110 escritura, 111 lectura);
@@ -261,6 +262,20 @@ reset:
     sta VIA2_PA
     sta VIA2_DDRA
     sta VIA2_PB
+    ; Modo de la VIA2 explicito desde el arranque, sin fiarse del estado de
+    ; reset (datasheet del 6522 + esquema publico de la 1541):
+    ;  - PCR: CB2 (MODE) en lectura y CA2 (SOE) activo. Tras el reset PCR=0 y
+    ;    CA2/CB2 son entradas; en el hardware real las resistencias las dejan
+    ;    altas, pero un emulador que las lea bajas (VirtualC64 antes de su
+    ;    correccion) deja la cabeza en escritura sin byte-ready y la unidad no
+    ;    lee nada.
+    ;  - ACR bit 0: latch del puerto A en el flanco de CA1 (BYTE READY esta
+    ;    cableado a CA1 y a SO). VIA2_PA conserva el byte completo aunque el
+    ;    registro de desplazamiento siga avanzando antes del LDA.
+    lda #PCR_READ
+    sta VIA2_PCR
+    lda #$01
+    sta VIA2_ACR
 
     lda #VIA1_DDRB_INIT
     sta VIA1_DDRB
@@ -4856,6 +4871,13 @@ msg_nochannel: .byte "NO CHANNEL", 0
 msg_illegal:   .byte "ILLEGAL TRACK OR SECTOR", 0
 msg_dosid:     .byte "PASCUAL DOS 1541", 0
 msg_generic:   .byte "ERROR", 0
+
+; Entrada de reset alternativa en $EAA0: es la direccion de arranque del DOS
+; original, y hay emuladores que fijan alli el PC al reiniciar la unidad en
+; lugar de leer el vector de $FFFC (VirtualC64 antes de su correccion). Con
+; este salto arrancan igual.
+.segment "RESETALT"
+    jmp reset
 
 .segment "VECTORS"
     .word nmi
