@@ -72,6 +72,15 @@ The C64 KERNAL, BASIC and character ROMs are proprietary and are not included
 here. Supply your own (for example dumped from your own hardware), or use the
 free Pascuals-BASIC ROMs.
 
+## Identifying the ROM
+
+`dos.bin` carries an ID block at a fixed offset, so emulators can recognise
+any release with one entry and read its version. The format is stable: at
+offset `$3FE0` (drive address `$FFE0`), the 4 ASCII bytes `PDOS`, then the
+version in printable ASCII (at most 21 characters, `DOS_VERSION` in
+`src/dos.s`), then `$00`. The rest up to the vectors at `$FFFA` is `$FF`. No
+code reads or calls these bytes.
+
 ## Building
 
 Requirements: `cc65` (ca65 and ld65) for the ROM, `py65` for the logic tests, and
@@ -189,6 +198,16 @@ x64sc -dos1541 dos.bin -drive8type 1541 -drive8truedrive
 Las ROMs de KERNAL, BASIC y caracteres del C64 son propietarias y no se incluyen
 aqui. Usa las tuyas (por ejemplo volcadas de tu propio hardware) o las ROMs libres
 de Pascuals-BASIC.
+
+## Identificacion de la ROM
+
+`dos.bin` lleva un bloque de identificacion en una posicion fija, para que los
+emuladores reconozcan cualquier version con una sola entrada y lean su
+version. El formato es estable: en el desplazamiento `$3FE0` (direccion
+`$FFE0` de la unidad), los 4 bytes ASCII `PDOS`, la version en ASCII
+imprimible (como mucho 21 caracteres, `DOS_VERSION` en `src/dos.s`) y un
+`$00`. El resto hasta los vectores de `$FFFA` es `$FF`. Ningun codigo lee ni
+llama a estos bytes.
 
 ## Construccion
 
