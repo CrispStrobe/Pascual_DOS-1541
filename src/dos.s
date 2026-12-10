@@ -4872,6 +4872,15 @@ msg_illegal:   .byte "ILLEGAL TRACK OR SECTOR", 0
 msg_dosid:     .byte "PASCUAL DOS 1541", 0
 msg_generic:   .byte "ERROR", 0
 
+; Bloque de identificacion de la ROM, en una posicion fija (formato estable,
+; README "Identifying the ROM"): en $FFE0 (desplazamiento $3FE0 de dos.bin)
+; "PDOS" y la version terminada en NUL, como mucho 21 caracteres. Los
+; emuladores reconocen asi cualquier version. Nadie lee ni llama a estos bytes.
+.define DOS_VERSION "2026.12.10"
+.assert .strlen(DOS_VERSION) <= 21, error, "DOS_VERSION: mas de 21 caracteres"
+.segment "ROMID"
+    .byte "PDOS", DOS_VERSION, 0
+
 ; Entrada de reset alternativa en $EAA0: es la direccion de arranque del DOS
 ; original, y hay emuladores que fijan alli el PC al reiniciar la unidad en
 ; lugar de leer el vector de $FFFC (VirtualC64 antes de su correccion). Con
